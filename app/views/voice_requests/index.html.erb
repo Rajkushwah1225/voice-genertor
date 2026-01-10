@@ -1,0 +1,72 @@
+<div class="container mt-5">
+  <div class="card shadow-lg p-4">
+    <h2 class="text-center mb-4">🎙️ Voice Generator</h2>
+
+    <form id="voice-form">
+      <textarea class="form-control mb-3"
+                name="text"
+                rows="4"
+                placeholder="Enter text..."
+                required></textarea>
+
+      <button class="btn btn-primary w-100">
+        Generate Voice
+      </button>
+    </form>
+  </div>
+
+  <h4 class="mt-5">History</h4>
+  <ul id="history" class="list-group mt-3"></ul>
+</div>
+<script>
+  const historyEl = document.getElementById("history");
+
+  function loadHistory() {
+    fetch("/voice_requests.json")
+      .then(res => res.json())
+      .then(data => {
+        historyEl.innerHTML = "";
+
+        data.forEach(req => {
+          let badgeClass = "secondary";
+          if (req.status === "processing") badgeClass = "warning";
+          if (req.status === "completed") badgeClass = "success";
+          if (req.status === "failed") badgeClass = "danger";
+
+          historyEl.innerHTML += `
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <strong>${req.text}</strong><br>
+                <span class="badge bg-${badgeClass}">
+                  ${req.status}
+                </span>
+              </div>
+
+              ${req.audio_url ? `
+                <audio controls>
+                  <source src="${req.audio_url}" type="audio/mpeg">
+                </audio>
+              ` : ''}
+            </li>
+          `;
+        });
+      });
+  }
+
+  // poll every 3 seconds
+  setInterval(loadHistory, 3000);
+  loadHistory();
+
+  document.getElementById("voice-form").addEventListener("submit", e => {
+    e.preventDefault();
+
+    fetch("/voice_requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: e.target.text.value })
+    }).then(() => {
+      e.target.reset(); 
+      loadHistory();
+    });
+  });
+</script>
